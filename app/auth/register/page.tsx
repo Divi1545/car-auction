@@ -51,6 +51,17 @@ export default function RegisterPage() {
         setLoading(false);
         return;
       }
+
+      if (role === "dealer") {
+        fetch("/api/authority13/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            eventType: "dealer_registered",
+            payload: { userId: data.user.id, fullName, email, phone, role },
+          }),
+        }).catch((err) => console.error("Authority13 dealer event failed", err));
+      }
     }
 
     router.push("/dashboard");

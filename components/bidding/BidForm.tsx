@@ -84,6 +84,15 @@ export default function BidForm({
 
       if (bidError) throw bidError;
 
+      fetch("/api/authority13/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventType: "bid_placed",
+          payload: { vehicleId, bidderId: userId, amount: bidAmount, isWinning: true },
+        }),
+      }).catch((err) => console.error("Authority13 bid event failed", err));
+
       // Auto-extend: if bid within last 2 minutes, extend by 2 minutes
       const timeLeft = new Date(auctionEnd).getTime() - Date.now();
       if (timeLeft < 120000) {
@@ -124,6 +133,15 @@ export default function BidForm({
         .from("vehicles")
         .update({ status: "sold", auction_end: new Date().toISOString() })
         .eq("id", vehicleId);
+
+      fetch("/api/authority13/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventType: "auction_ended",
+          payload: { vehicleId, bidderId: userId, amount: buyNowPrice, source: "buy_now" },
+        }),
+      }).catch((err) => console.error("Authority13 auction event failed", err));
 
       setSuccess("Congratulations! You won this vehicle with Buy Now!");
     } catch {

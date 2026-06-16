@@ -119,9 +119,33 @@ export default function VehicleForm({ vehicle, userId }: VehicleFormProps) {
           .update(payload)
           .eq("id", vehicle!.id);
         if (error) throw error;
+
+        if (vehicle!.status !== "sold" && payload.status === "sold") {
+          fetch("/api/authority13/events", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              eventType: "auction_ended",
+              payload: { vehicleId: vehicle!.id, title: payload.title, status: payload.status },
+            }),
+          }).catch((err) => console.error("Authority13 auction event failed", err));
+        }
       } else {
-        const { error } = await supabase.from("vehicles").insert(payload);
+        const { data: createdVehicle, error } = await supabase
+          .from("vehicles")
+          .insert(payload)
+          .select("id, title, make, model, year, status, auction_start, auction_end, starting_bid")
+          .single();
         if (error) throw error;
+
+        fetch("/api/authority13/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            eventType: "new_vehicle_listed",
+            payload: createdVehicle || payload,
+          }),
+        }).catch((err) => console.error("Authority13 listing event failed", err));
       }
 
       router.push("/admin");
